@@ -1,0 +1,37 @@
+{
+  "name": "orbital-sentinel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "preview": "vite preview --host 127.0.0.1",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "@fontsource/inter": "^5.2.0",
+    "@lucide/svelte": "^1.88.0",
+    "@threlte/core": "8.7.0",
+    "svelte": "^5.46.0",
+    "three": "~0.184.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@sveltejs/vite-plugin-svelte": "^6.2.0",
+    "@types/node": "^24.0.0",
+    "@types/three": "~0.184.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-svelte": "^3.5.2",
+    "svelte-check": "^4.3.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.18"
+  }
+}

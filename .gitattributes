@@ -1,0 +1,8 @@
+# Keep the sources and static text embedded in the offline release consistent across checkouts.
+frontend/** text=auto eol=lf
+docs/ASSET_CREDITS.md text eol=lf
+docs/DATA_SOURCES.md text eol=lf
+*.bsp binary
+*.png binary
+*.webp binary
+*.zip binary

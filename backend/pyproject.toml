@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "orbital-sentinel-api"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi==0.116.1", "pydantic==2.12.5", "httpx==0.28.1", "uvicorn==0.35.0"]
+[project.optional-dependencies]
+dev = ["pytest==8.4.2", "ruff==0.14.10"]
+assets = ["pillow==11.3.0", "numpy==2.3.2", "jplephem==2.23", "skyfield-data==7.0.0", "skyfield==1.53"]
+[tool.setuptools.packages.find]
+include = ["app*"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+[tool.ruff]
+line-length = 110

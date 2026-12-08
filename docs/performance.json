@@ -1,0 +1,83 @@
+{
+  "browser": "158.0.8127.108",
+  "headless": true,
+  "devices": [
+    {
+      "vendorString": "",
+      "deviceString": "Intel(R) Iris(R) Xe Graphics",
+      "driverVersion": "32.0.101.7092"
+    },
+    {
+      "vendorString": "",
+      "deviceString": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+      "driverVersion": "32.0.16.2147"
+    },
+    {
+      "vendorString": "",
+      "deviceString": "Microsoft Basic Render Driver",
+      "driverVersion": "10.0.26100.9818"
+    }
+  ],
+  "runs": [
+    {
+      "width": 1440,
+      "height": 900,
+      "backend": "WebGPU",
+      "adapter": "intel gen-12lp",
+      "viewport": {
+        "width": 836.578125,
+        "height": 521.09375
+      },
+      "visibleLabels": 12,
+      "orbit": {
+        "frames": 379,
+        "elapsedMs": 2300,
+        "meanFps": 164.8,
+        "p95FrameMs": 6.2
+      },
+      "focusCycleMs": 1666,
+      "longRun": {
+        "wallMs": 355,
+        "frames": 52,
+        "maxFrameMs": 33.3,
+        "workerStatus": "Completed in 313 ms · dedicated worker"
+      },
+      "routeSwitchMs": [
+        121,
+        58,
+        191,
+        68
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "backend": "WebGPU",
+      "adapter": "intel gen-12lp",
+      "viewport": {
+        "width": 1244,
+        "height": 691.5
+      },
+      "visibleLabels": 12,
+      "orbit": {
+        "frames": 373,
+        "elapsedMs": 2303,
+        "meanFps": 162,
+        "p95FrameMs": 6.2
+      },
+      "focusCycleMs": 1798,
+      "longRun": {
+        "wallMs": 408,
+        "frames": 59,
+        "maxFrameMs": 29.9,
+        "workerStatus": "Completed in 362 ms · dedicated worker"
+      },
+      "routeSwitchMs": [
+        91,
+        98,
+        286,
+        96
+      ]
+    }
+  ]
+}

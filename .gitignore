@@ -154,4 +154,15 @@ vite.config.ts.timestamp-*
 # Nx (https://nx.dev/)
 .nx/cache
 .nx/workspace-data
+
+.venv/
+__pycache__/
+.pytest_cache/
+pytest-cache-files-*/
+.ruff_cache/
+*.egg-info/
+.work/
+test-results/
+playwright-report/
+data/cache/
 .nx/migrate-runs
