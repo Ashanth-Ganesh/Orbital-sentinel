@@ -30,23 +30,23 @@
       },
       "visibleLabels": 12,
       "orbit": {
-        "frames": 379,
-        "elapsedMs": 2300,
-        "meanFps": 164.8,
+        "frames": 381,
+        "elapsedMs": 2304,
+        "meanFps": 165.4,
         "p95FrameMs": 6.2
       },
-      "focusCycleMs": 1666,
+      "focusCycleMs": 1574,
       "longRun": {
-        "wallMs": 355,
-        "frames": 52,
-        "maxFrameMs": 33.3,
-        "workerStatus": "Completed in 313 ms · dedicated worker"
+        "wallMs": 300,
+        "frames": 46,
+        "maxFrameMs": 15.5,
+        "workerStatus": "Completed in 259 ms · dedicated worker"
       },
       "routeSwitchMs": [
-        121,
-        58,
-        191,
-        68
+        92,
+        49,
+        140,
+        47
       ]
     },
     {
@@ -60,23 +60,23 @@
       },
       "visibleLabels": 12,
       "orbit": {
-        "frames": 373,
+        "frames": 381,
         "elapsedMs": 2303,
-        "meanFps": 162,
+        "meanFps": 165.5,
         "p95FrameMs": 6.2
       },
-      "focusCycleMs": 1798,
+      "focusCycleMs": 1482,
       "longRun": {
-        "wallMs": 408,
-        "frames": 59,
-        "maxFrameMs": 29.9,
-        "workerStatus": "Completed in 362 ms · dedicated worker"
+        "wallMs": 304,
+        "frames": 45,
+        "maxFrameMs": 22.2,
+        "workerStatus": "Completed in 266 ms · dedicated worker"
       },
       "routeSwitchMs": [
-        91,
-        98,
-        286,
-        96
+        60,
+        59,
+        164,
+        54
       ]
     }
   ]

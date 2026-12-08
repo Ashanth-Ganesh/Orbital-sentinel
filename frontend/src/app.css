@@ -647,6 +647,12 @@ img.stone {
   color: #e5cefc;
   outline-color: #796194;
 }
+.map-label.test-body-label {
+  max-width: min(30ch, 43%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
+}
 .frame-badge,
 .legend,
 .map-actions {
@@ -730,6 +736,10 @@ img.stone {
 }
 .map-actions button:hover {
   background: #253747;
+}
+.map-actions button[aria-pressed='true'] {
+  color: #deccff;
+  background: #312841;
 }
 .view-foot {
   justify-content: space-between;

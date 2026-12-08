@@ -2,6 +2,7 @@ import type { FromWorker, RunInput, Snapshot } from '../types'
 import { resources, ui, camera, seek } from './console.svelte'
 import { scenario } from '../engine/scenarios'
 import { validate } from '../engine/physics'
+import { initialBodyPosition } from '../engine/playback'
 import { DAY } from '../engine/units'
 export const prediction = $state({
   preset: 'DEMO-FLYBY',
@@ -12,6 +13,19 @@ export const prediction = $state({
   message: '',
   signature: '',
 })
+const preview = $derived(
+  initialBodyPosition(prediction.draft, resources.result?.input, resources.snapshot),
+)
+export function getBodyPreview() {
+  return preview
+}
+export function getViewTarget() {
+  return (
+    (preview ? prediction.draft?.target : resources.result?.input.target) ??
+    prediction.draft?.target ??
+    'earth'
+  )
+}
 let task: Worker | null = null,
   serial = 0
 export function cancel(announce = true) {
@@ -77,7 +91,7 @@ export function run(s: Snapshot) {
     prediction.progress = 1
     if (ui.route === 'prediction') {
       seek(input.startJd + (ui.comparison ? m.result.modified : m.result.baseline).closest.t / DAY)
-      camera('reset')
+      camera(ui.trackTestBody ? 'track-test-body' : 'reset')
     }
   }
   worker.onerror = (e) => {
@@ -101,5 +115,6 @@ export function resetPrediction(s: Snapshot) {
   choose(s, 'DEMO-FLYBY', s.epochJd)
   ui.comparison = true
   ui.frame = 'Target-relative'
+  ui.trackTestBody = false
   run(s)
 }

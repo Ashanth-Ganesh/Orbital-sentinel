@@ -62,11 +62,10 @@ export function makeAssets() {
   corona.colorSpace = T.SRGBColorSpace
   const sphere = new T.SphereGeometry(1, 72, 48),
     overviewSphere = new T.SphereGeometry(1, 32, 22)
-  function body(b: Body) {
+  function body(b: Pick<Body, 'id' | 'tilt'>, minor = smallBody(b.id)) {
     const group = new T.Group(),
       direction = uniform(new T.Vector3(-0.8, 0.3, 0.55))
-    const minor = smallBody(b.id),
-      surface = minor ? 'moon' : b.id
+    const surface = minor ? 'moon' : b.id
     const bindings = new Map<string, ReturnType<typeof texture>>()
     const bind = (name: string) => {
       const node = texture(map('overview/' + name))

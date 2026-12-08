@@ -38,6 +38,7 @@ export const ui = $state({
   layers: { ...defaults },
   cameraAction: { kind: 'reset', seq: 0 },
   follow: false,
+  trackTestBody: false,
   settings: false,
   mobilePanel: 'view',
   comparison: true,
@@ -61,6 +62,7 @@ export function setSnapshot(s: Snapshot) {
   ui.eventId = (s.encounters.find((e) => encounterBody(s, e)) ?? s.encounters[0])?.id ?? ''
   ui.selected = 'earth'
   ui.playing = false
+  ui.trackTestBody = false
   camera('reset')
 }
 export function navigate(route: Route) {
@@ -73,7 +75,7 @@ export function enter(route: Route) {
   ui.playing = false
   ui.follow = false
   ui.mobilePanel = 'view'
-  camera('reset')
+  camera(route === 'prediction' && ui.trackTestBody ? 'track-test-body' : 'reset')
   const r = resources.result
   if (route === 'prediction' && r)
     seek(Math.max(r.input.startJd, Math.min(ui.jd, r.input.startJd + r.input.days)))
@@ -84,7 +86,11 @@ export function enter(route: Route) {
 }
 export function camera(kind: string) {
   ui.cameraAction = { kind, seq: ui.cameraAction.seq + 1 }
-  if (kind === 'reset') ui.follow = false
+  if (kind === 'reset') {
+    ui.follow = false
+    if (ui.route === 'prediction') ui.trackTestBody = false
+  }
+  if (kind === 'track-test-body') ui.trackTestBody = true
 }
 export function selectBody(id: string) {
   ui.selected = id

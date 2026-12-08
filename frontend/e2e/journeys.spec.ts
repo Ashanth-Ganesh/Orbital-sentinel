@@ -127,7 +127,7 @@ test('real worker flyby, impulse comparison, stale results, linked chart and det
   await p.getByRole('button', { name: 'Run prediction' }).click()
   await expect(p.locator('.run-footer .warning')).toBeVisible()
   await expect(p.locator('.ca-value')).toBeVisible()
-  await p.getByLabel('Test body').selectOption('DEMO-EARTH-IMPACT')
+  await p.getByRole('combobox', { name: 'Test body', exact: true }).selectOption('DEMO-EARTH-IMPACT')
   await p.getByRole('button', { name: 'Run prediction' }).click()
   await p.getByRole('switch').uncheck()
   await expect(p.locator('.outcome')).toContainText('Projected impact')
@@ -158,6 +158,69 @@ test('cancel a long worker run, keep previous result, reset and persist display 
   await p.getByRole('button', { name: 'Settings and sources' }).click()
   await expect(p.getByLabel('Graphics quality')).toHaveValue('Low')
   await expect(p.getByLabel('Show frame rate')).toBeChecked()
+})
+test('a custom body is visible before running and follows its path during playback', async ({
+  page: p,
+}) => {
+  await open(p, '#prediction')
+  await expect(p.locator('.ca-value')).toBeVisible()
+  await p.getByRole('combobox', { name: 'Test body', exact: true }).selectOption('CUSTOM')
+  const label = p.locator('.test-body-label')
+  const follow = p.getByRole('button', { name: 'Follow test body' })
+  await expect(label).toHaveText('Custom body · initial position')
+  await p.getByLabel('Body name').fill('Aster test')
+  await expect(label).toHaveText('Aster test · initial position')
+  await expect(follow).toHaveAttribute('aria-pressed', 'true')
+  await p.getByRole('combobox', { name: 'Target', exact: true }).selectOption('moon')
+  await expect(p.locator('.frame-badge')).toContainText('Moon-relative')
+  await p.getByRole('combobox', { name: 'Target', exact: true }).selectOption('earth')
+  await expect(p.locator('.legend')).toContainText('Last run')
+  await expect(p.getByRole('button', { name: 'Closest approach', exact: true })).toBeHidden()
+  await p.getByRole('button', { name: 'Layers', exact: true }).click()
+  await p.getByLabel('Prediction paths').uncheck()
+  await p.getByRole('button', { name: 'Layers', exact: true }).click()
+  await expect(label).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Closest approach', exact: true })).toBeHidden()
+  await p.getByLabel('Camera frame').selectOption('Heliocentric')
+  await expect(p.locator('.frame-badge')).toContainText('Heliocentric')
+  await expect(label).toBeVisible()
+  await p.getByLabel('Camera frame').selectOption('Target-relative')
+  await p.getByRole('button', { name: 'Run prediction' }).click()
+  await expect(label).toHaveText('Aster test')
+  await expect(label).toBeVisible()
+  await follow.click()
+  await expect(follow).toHaveAttribute('aria-pressed', 'false')
+  const screenPosition = () =>
+    label.evaluate((el) => (el.style.display === 'none' ? 'offscreen' : el.style.transform))
+  const beforeStep = await screenPosition()
+  await p.getByRole('button', { name: 'Step forward', exact: true }).click()
+  await expect.poll(screenPosition).not.toBe(beforeStep)
+  await follow.click()
+  await expect(follow).toHaveAttribute('aria-pressed', 'true')
+  await p.getByRole('slider').focus()
+  await p.keyboard.press('End')
+  const canvas = await p.locator('canvas').boundingBox()
+  await expect
+    .poll(async () => {
+      const box = await label.boundingBox()
+      return (
+        !!box &&
+        !!canvas &&
+        box.x >= canvas.x &&
+        box.y >= canvas.y &&
+        box.x + box.width <= canvas.x + canvas.width &&
+        box.y + box.height <= canvas.y + canvas.height
+      )
+    })
+    .toBe(true)
+  await p.getByRole('link', { name: 'Explore', exact: true }).click()
+  await p.getByRole('textbox', { name: 'Search objects' }).fill('Aster test')
+  await expect(p.getByText('No matching objects.')).toBeVisible()
+  await expect(label).toBeHidden()
+  await p.getByRole('link', { name: 'Prediction', exact: true }).click()
+  await expect(label).toHaveText('Aster test')
+  await expect(label).toBeVisible()
+  await expect(follow).toHaveAttribute('aria-pressed', 'true')
 })
 test('forced WebGL backend and canvas picking', async ({ page: p }) => {
   await open(p, '?renderer=webgl')

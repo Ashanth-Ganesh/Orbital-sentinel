@@ -84,6 +84,7 @@ To refresh deliberately, set `JPL_CONTACT_EMAIL` in the shell that launches the 
 1. In **Explore**, search for Earth or designation 399. Choose **Focus camera**, open **Source & details**, and drag to rotate. Reset the camera and search for Apophis to see its next archived Earth encounter.
 2. Open **Alerts** and select **Apophis**. The date moves to 13 April 2029. Compare the CAD center distance and uncertainty with the sampled orbit. Switch to **Sentry archive** to inspect a historical cumulative probability and its impact-year range.
 3. In **Prediction**, use **Reset simulation** for the Earth flyby. Note the closest distance, change Δv Y from 110 to 330 m/s, and choose **Run prediction**. Toggle **Compare modified path** and click the distance chart. Select **Earth surface crossing** and run again to see a deterministic surface event and the stopped path.
+4. To see your own object, choose **Custom body** under **Test body** and enter a **Body name**. The Prediction camera centers on its labeled starting position. Choose **Run prediction**, then play or scrub the timeline to follow it. Explore lists the astronomical catalog. [Custom body in the 3D viewer](docs/screenshots/prediction-custom.png)
 
 ## Controls and troubleshooting
 
@@ -91,6 +92,7 @@ To refresh deliberately, set `JPL_CONTACT_EMAIL` in the shell that launches the 
 | --- | --- |
 | Drag, right-drag, wheel | Orbit, pan, zoom. The viewport also has zoom, reset, and fullscreen buttons. |
 | Catalog, canvas, labels | Select a body. Press `/` in Explore to search. Catalog buttons support Tab and Enter. |
+| Follow test body | In Prediction, click the body's label or the crosshair to center the camera on it. Click the crosshair again to release the camera. The body stays visible when prediction paths are hidden. |
 | Layers and Settings | Toggle visible features, change physical or illustrative scale, adjust detail, and enable FPS. Display preferences persist locally. |
 | Timeline | Play, step, enter a TDB date, change speed, scrub, or reset. Observatory steps one day and Prediction steps one hour. Playback stops at the data boundary. |
 | Compact screens | Switch between the view and its panels using the workspace tabs. Scroll inside the catalog or control panels. |

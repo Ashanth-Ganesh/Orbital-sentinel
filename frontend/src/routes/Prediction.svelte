@@ -38,6 +38,7 @@
       advanced = true
     }
     if (id === 'CUSTOM') advanced = true
+    camera('track-test-body')
   }
   function setEpoch(date: string) {
     if (!d) return
@@ -167,7 +168,9 @@
       <div class="control-group">
         <div class="section-title"><span>View options</span></div>
         <label class="inline-field"
-          >Camera frame<select bind:value={ui.frame} onchange={() => camera('reset')}
+          >Camera frame<select
+            bind:value={ui.frame}
+            onchange={() => camera(ui.trackTestBody ? 'track-test-body' : 'reset')}
             ><option>Target-relative</option><option>Heliocentric</option></select
           ></label
         >

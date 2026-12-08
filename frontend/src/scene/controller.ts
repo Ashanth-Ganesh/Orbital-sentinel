@@ -1,15 +1,17 @@
 import * as T from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Body, Path, Vec } from '../types'
-import { resources, ui, selectBody } from '../state/console.svelte'
+import { resources, ui, selectBody, camera } from '../state/console.svelte'
 import { orbit, relative, sample } from '../engine/ephemeris'
-import { pathState } from '../engine/playback'
-import { DAY } from '../engine/units'
+import { pathState, playbackBodyPosition, type TestBodyPosition } from '../engine/playback'
+import { AU, DAY } from '../engine/units'
 import { add, length, mul, sub, toThree, unit } from '../engine/vector'
 import { display } from './projection'
 import { belt, clearGroup, line, makeAssets, radii } from './materials'
 import { encounterName } from '../services/format'
 import { encounterBody } from '../services/encounters'
+import { getBodyPreview, getViewTarget, prediction } from '../state/prediction.svelte'
+import { createTestBodyMarker } from './testBodyMarker'
 
 const vec = (v: Vec) => new T.Vector3(...v)
 const colors = {
@@ -73,7 +75,12 @@ export function createScene(
   const dotMesh = (color: number) =>
     new T.Mesh(new T.SphereGeometry(1, 12, 8), new T.MeshBasicMaterial({ color }))
   const marker = dotMesh(colors.modified)
-  root.add(marker)
+  const testBody = createTestBodyMarker(assets)
+  let shownBody: TestBodyPosition | null = null
+  let lastPreview: TestBodyPosition | null = null
+  let previewUnit = 0
+  let followedPoint: T.Vector3 | null = null
+  root.add(marker, testBody.group)
   function state(id: string, jd = ui.jd) {
     return sample(byId.get(id)!, s, jd)
   }
@@ -86,7 +93,7 @@ export function createScene(
   }
   function target() {
     return ui.route === 'prediction'
-      ? (resources.result?.input.target ?? 'earth')
+      ? getViewTarget()
       : ui.route === 'alerts'
         ? (event()?.target ?? 'earth')
         : focusId || ui.selected
@@ -96,7 +103,7 @@ export function createScene(
   }
   function localUnit() {
     return ui.route === 'prediction'
-      ? Math.max(6371, (resources.result?.baseline.closest.distance ?? 0) / 120)
+      ? Math.max(6371, (resources.result?.baseline.closest.distance ?? 0) / 120, previewUnit)
       : 6371
   }
   function project(p: Vec, jd = ui.jd) {
@@ -145,7 +152,7 @@ export function createScene(
     coords.set(id, { x, y, z: v.z, size: rad })
     if (!ui.layers.labels) return
     const dx = x > w * 0.8 ? -Math.max(rad + 6, 12) : Math.max(rad + 6, 10)
-    const top = y - (priority ? 9 : 4)
+    const top = id === 'test-body' ? (y < 34 ? y + 12 : y - 30) : y - (priority ? 9 : 4)
     if (
       !priority &&
       Array.from(labelNodes.values()).some(
@@ -166,8 +173,10 @@ export function createScene(
     }
     n.onclick = click ?? (() => selectBody(id))
     n.textContent = title
+    if (id === 'test-body') n.title = 'Follow ' + title
     n.classList.toggle('selected', priority)
-    n.classList.toggle('minor', id === 'closest' || id === 'event')
+    n.classList.toggle('minor', id === 'closest' || id === 'event' || id === 'test-body')
+    n.classList.toggle('test-body-label', id === 'test-body')
     n.style.transform =
       'translate(' +
       Math.round(x + dx) +
@@ -207,20 +216,7 @@ export function createScene(
       o.mesh.rotation.y = 0.8 + (ui.jd - s.epochJd) * 0.55
     }
     if (lunarGuide) lunarGuide.position.copy(project(state('earth').p))
-    if (resources.result && ui.route === 'prediction') {
-      const r = resources.result,
-        t = (ui.jd - r.input.startJd) * DAY,
-        path = ui.comparison ? r.modified : r.baseline
-      marker.position.copy(
-        project(
-          pathState(path, t).p,
-          Math.min(ui.jd, r.input.startJd + path.samples[path.samples.length - 8] / DAY),
-        ),
-      )
-      marker.material.color.setHex(ui.comparison ? colors.modified : colors.baseline)
-      marker.scale.setScalar(localMode() ? 0.14 : 0.65)
-      marker.visible = ui.layers.predictions
-    } else if (ui.route === 'alerts' && event()) {
+    if (ui.route === 'alerts' && event()) {
       const e = event()!,
         b = encounterBody(s, e)
       marker.visible = !!b && Math.abs(ui.jd - e.jd) < 0.34 && ui.layers.asteroids
@@ -230,6 +226,44 @@ export function createScene(
         marker.material.color.setHex(colors.selected)
       }
     } else marker.visible = false
+  }
+  function updateTestBody(preview: TestBodyPosition | null) {
+    const result = resources.result
+    shownBody =
+      ui.route === 'prediction'
+        ? (preview ?? (result && playbackBodyPosition(result, ui.comparison, ui.jd)))
+        : null
+    testBody.group.visible = !!shownBody
+    if (!shownBody) return
+    testBody.group.position.copy(project(shownBody.p, shownBody.jd))
+    testBody.direction.value.copy(vec(toThree(unit(sub(state('sun', shownBody.jd).p, shownBody.p)))))
+  }
+  function startFollowingTestBody() {
+    camera('track-test-body')
+  }
+  function followBody(reframe: boolean) {
+    if (!ui.trackTestBody || !shownBody) {
+      followedPoint = null
+      return
+    }
+    const point = testBody.group.position
+    if (reframe || !followedPoint) {
+      const direction = cam.position.clone().sub(controls.target).normalize()
+      const distance = localMode() ? Math.min(320, Math.max(6, point.length() * 2.7 + 4)) : 38
+      setCamera(point, direction.multiplyScalar(distance), false)
+      followedPoint = point.clone()
+    } else if (!point.equals(followedPoint)) {
+      const delta = point.clone().sub(followedPoint)
+      controls.target.add(delta)
+      cam.position.add(delta)
+      if (tween) {
+        aim.add(delta)
+        dest.add(delta)
+        aimStart.add(delta)
+        camStart.add(delta)
+      }
+      followedPoint.copy(point)
+    }
   }
   function drawGuides() {
     clearGroup(tracks)
@@ -298,9 +332,16 @@ export function createScene(
       }
       pathLine(r.baseline, colors.baseline, false)
       if (ui.comparison) pathLine(r.modified, colors.modified, true)
+      if (getBodyPreview()) return
       const closest = (ui.comparison ? r.modified : r.baseline).closest
       mid = project(closest.p, r.input.startJd + closest.t / DAY)
-      const pin = dotMesh(ui.comparison ? colors.modified : colors.baseline)
+      const pin = new T.Mesh(
+        new T.OctahedronGeometry(1),
+        new T.MeshBasicMaterial({
+          color: ui.comparison ? colors.modified : colors.baseline,
+          wireframe: true,
+        }),
+      )
       pin.position.copy(mid)
       pin.scale.setScalar(localMode() ? 0.13 : 0.4)
       guide.add(pin)
@@ -357,7 +398,9 @@ export function createScene(
       const right = new T.Vector3(direction.z, 0, -direction.x).normalize()
       const up = direction.clone().cross(right),
         points = [new T.Vector3()]
-      if (run)
+      const preview = getBodyPreview()
+      if (preview) points.push(project(preview.p, preview.jd))
+      else if (run)
         for (const path of [run.baseline, run.modified])
           points.push(project(path.closest.p, run.input.startJd + path.closest.t / DAY))
       const center = new T.Vector3()
@@ -387,6 +430,11 @@ export function createScene(
     }
   }
   function action(kind: string) {
+    if (kind === 'track-test-body') {
+      focus = false
+      focusId = ''
+      return
+    }
     if (kind === 'reset') {
       home()
       return
@@ -455,8 +503,17 @@ export function createScene(
         fpsTime = 0
         frameCount = 0
       }
+      const preview = ui.route === 'prediction' ? getBodyPreview() : null
+      const previewChanged = preview !== lastPreview
+      if (previewChanged) {
+        const oldUnit = localUnit()
+        previewUnit = preview ? length(sub(preview.p, state(target(), preview.jd).p)) / 120 : 0
+        if (localUnit() !== oldUnit) lastKey = ''
+        lastPreview = preview
+      }
       const a = ui.cameraAction
-      if (a.seq !== lastAction) {
+      const actionChanged = a.seq !== lastAction
+      if (actionChanged) {
         lastAction = a.seq
         action(a.kind)
         lastKey = ''
@@ -471,19 +528,29 @@ export function createScene(
         ui.quality,
         ui.comparison,
         ui.frame,
+        target(),
+        !!preview,
         focusId,
         ...Object.values(ui.layers),
       ].join('/')
       const changed = key !== lastKey || lastRun !== resources.result
-      if (changed || lastTime !== ui.jd) {
+      const timeChanged = lastTime !== ui.jd
+      if (changed || timeChanged) {
         updateBodies()
         lastTime = ui.jd
       }
+      if (changed || timeChanged || previewChanged) updateTestBody(preview)
       if (changed) {
         drawGuides()
         lastKey = key
         lastRun = resources.result
       }
+      if (preview && previewChanged && !ui.trackTestBody && !prediction.running) {
+        const ndc = testBody.group.position.clone().project(cam)
+        if (Math.abs(ndc.x) > 0.88 || Math.abs(ndc.y) > 0.84 || ndc.z < 0 || ndc.z > 1)
+          startFollowingTestBody()
+      }
+      followBody(actionChanged && a.kind === 'track-test-body')
       dust.visible = !localMode() && ui.scale === 'Illustrative' && ui.layers.belt
       if (lastQuality !== ui.quality) {
         dust.geometry.setDrawRange(0, ui.quality === 'Low' ? 700 : ui.quality === 'High' ? 6400 : 3400)
@@ -501,7 +568,15 @@ export function createScene(
       }
       controls.update()
       cam.updateMatrixWorld()
-      if (simTime - lastLabel > 0.035 || changed) {
+      const shownRadius = shownBody
+        ? testBody.size(
+            cam,
+            canvas.clientHeight,
+            localMode() ? shownBody.radius / localUnit() : (shownBody.radius * 12) / AU,
+            preview || ui.comparison ? colors.modified : colors.baseline,
+          )
+        : 0
+      if (simTime - lastLabel > 0.035 || changed || previewChanged) {
         lastLabel = simTime
         coords.clear()
         labelNodes.forEach((n) => (n.style.display = 'none'))
@@ -517,17 +592,25 @@ export function createScene(
               b.id === (ui.route === 'explore' ? ui.selected : target()),
             )
         }
+        if (shownBody)
+          label(
+            'test-body',
+            shownBody.name + (preview ? ' · initial position' : ''),
+            testBody.group.position,
+            shownRadius,
+            true,
+            startFollowingTestBody,
+          )
         if (ui.route === 'alerts' && event())
           label('event', encounterName(event()!.name), mid, 0, true, () => {
             ui.jd = event()!.jd
           })
-        if (ui.route === 'prediction' && resources.result && ui.layers.predictions)
+        if (ui.route === 'prediction' && resources.result && ui.layers.predictions && !preview) {
           label('closest', 'Closest approach', mid, 0.15, true, () => {
             const r = resources.result!
             ui.jd = r.input.startJd + (ui.comparison ? r.modified : r.baseline).closest.t / DAY
             ui.playing = false
           })
-        if (ui.route === 'prediction' && resources.result && ui.layers.predictions) {
           for (const g of ghosts)
             label(g.id, g.title, g.point, 0.075, false, () => {
               ui.jd = resources.result!.input.startJd + g.t / DAY

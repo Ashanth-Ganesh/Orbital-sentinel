@@ -4,6 +4,7 @@
   import { Box, Layers3, Maximize, Focus, Plus, Minus, RotateCcw, Orbit, Move } from '@lucide/svelte'
   import RenderScene from './RenderScene.svelte'
   import { camera, ui, resources, type Layers } from '../state/console.svelte'
+  import { getBodyPreview, getViewTarget } from '../state/prediction.svelte'
   import { encounterBody } from '../services/encounters'
   let overlay = $state<HTMLDivElement>(),
     host: HTMLElement,
@@ -68,12 +69,16 @@
       full = !full
     }
   }
+  let preview = $derived(getBodyPreview())
+  let predictionTarget = $derived(getViewTarget())
   let currentFrame = $derived(
     ui.route === 'alerts'
       ? 'Encounter geometry'
       : ui.route === 'prediction'
         ? ui.frame === 'Target-relative'
-          ? 'Target-relative frame'
+          ? predictionTarget === 'moon'
+            ? 'Moon-relative frame'
+            : 'Earth-relative frame'
           : 'Heliocentric frame'
         : 'Heliocentric frame',
   )
@@ -96,8 +101,8 @@
         : ui.encounterScale === 'Illustrative'
           ? 'Distance guide · radii exaggerated'
           : 'Linear distances · physical radii'
-      : ui.route === 'prediction' && ui.frame === 'Target-relative'
-        ? 'Linear distances · physical radii'
+      : ui.route === 'prediction' && (ui.frame === 'Target-relative' || ui.scale === 'Physical')
+        ? 'Linear distances · test body marker enlarged as needed'
         : ui.scale === 'Physical'
           ? 'Linear distances · physical radii'
           : 'Distances compressed · sizes exaggerated',
@@ -158,10 +163,14 @@
       </div>{/if}
     <div class="map-bottom">
       <div class="legend">
-        {#if ui.route === 'prediction'}<span class="key-line cyan"></span>Baseline {#if ui.comparison}<span
-              class="key-line violet dashed"
-
-            ></span>Modified{/if}{:else if ui.route === 'alerts'}{#if ui.alertKind === 'approaches' && ui.eventId}{#if encounterTrack && ui.layers.asteroids}<span
+        {#if ui.route === 'prediction'}
+          {#if preview}Initial position{/if}
+          {#if resources.result && ui.layers.predictions}
+            {#if preview}
+              · Last run{/if}<span class="key-line cyan"></span>Baseline
+            {#if ui.comparison}<span class="key-line violet dashed"></span>Modified{/if}
+          {:else if !preview}Test body{/if}
+        {:else if ui.route === 'alerts'}{#if ui.alertKind === 'approaches' && ui.eventId}{#if encounterTrack && ui.layers.asteroids}<span
                 class="key-line cyan"
               ></span>{encounterTrack.name} path{/if}{#if ui.layers.orbits}<span
                 class="key-line amber dashed"
@@ -179,6 +188,16 @@
             title="Focus selected object"
             aria-label="Focus selected object"
             onclick={() => camera('focus')}><Focus size={15} /></button
+          >{:else if ui.route === 'prediction'}<button
+            title={ui.trackTestBody ? 'Stop following test body' : 'Follow test body'}
+            aria-label="Follow test body"
+            aria-pressed={ui.trackTestBody}
+            class:active={ui.trackTestBody}
+            disabled={!preview && !resources.result}
+            onclick={() => {
+              if (ui.trackTestBody) ui.trackTestBody = false
+              else camera('track-test-body')
+            }}><Focus size={15} /></button
           >{/if}
         <button title="Reset camera" aria-label="Reset camera" onclick={() => camera('reset')}
           ><RotateCcw size={14} /></button

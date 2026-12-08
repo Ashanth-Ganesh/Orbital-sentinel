@@ -14,7 +14,7 @@ import { hermite, sample } from './ephemeris'
 import { length, sub, toThree } from './vector'
 import { DAY } from './units'
 import { copyBody, scenario } from './scenarios'
-import { pathState } from './playback'
+import { initialBodyPosition, pathState, playbackBodyPosition } from './playback'
 import { probability } from '../services/format'
 import { encounterBody, involvesBody } from '../services/encounters'
 const s: Snapshot = JSON.parse(
@@ -39,6 +39,37 @@ const small: RunInput = {
   impulseAt: 4,
   composition: 'Unknown',
 }
+describe('sandbox body display', () => {
+  it('previews the entered location at its start epoch and rejects incomplete coordinates', () => {
+    const input = scenario(s, 'CUSTOM')
+    expect(initialBodyPosition(input, undefined, s)).toEqual({
+      name: input.name,
+      jd: input.startJd,
+      radius: input.radius,
+      p: input.p,
+    })
+    expect(initialBodyPosition({ ...input, name: 'Renamed' }, input, s)?.name).toBe('Renamed')
+    expect(initialBodyPosition(input, input, s)).toBeNull()
+    expect(initialBodyPosition({ ...input, p: [NaN, 0, 0] }, input, s)).toBeNull()
+    expect(initialBodyPosition({ ...input, startJd: s.endJd + 1 }, input, s)).toBeNull()
+  })
+  it('uses the selected trajectory and freezes its position and epoch at first contact', () => {
+    const field = [fixed('earth', [0, 0, 0])]
+    const run = {
+      input: small,
+      baseline: propagate(small, field, false),
+      modified: propagate(small, field, true),
+      elapsedMs: 0,
+    }
+    const after = small.days
+    const original = playbackBodyPosition(run, false, after)
+    expect(original.jd * DAY).toBeCloseTo(9, 5)
+    expect(original.p[0]).toBeCloseTo(-1, 5)
+    const altered = playbackBodyPosition(run, true, after)
+    expect(altered.jd).toBe(after)
+    expect(altered.p[1]).toBeGreaterThan(10)
+  })
+})
 describe('ephemeris', () => {
   it('copies a measured state into a sandbox while preserving unknown physical properties', () => {
     const body = { ...s.bodies.find((b) => b.id === 'apophis')!, massKg: null, radiusKm: null }

@@ -35,6 +35,8 @@ The installed Threlte release provides `@threlte/core/webgpu`. Its Canvas owns i
 
 The controller reads the clock and raw numeric arrays directly. The UI receives low-frequency state such as selection and diagnostics. Projected label elements are reused, and raycasting has a screen-space fallback for small objects. Focus, pan and zoom operate on display coordinates. The physics input always retains its original units and frame.
 
+Prediction renders one sandbox body independently of the trajectory lines. While the user edits its starting position, the viewer projects the draft at its own epoch. After a run, it interpolates the selected branch at the playback time and holds the last sample at surface contact. A textured mesh, a screen-sized reticle, and the body name identify it in either camera frame. Camera tracking preserves the viewing angle and zoom as the body moves.
+
 The scene uses local 512-pixel overview maps and promotes the focused body to its 2K map on Medium and High. Superseded detail textures are disposed. Earth combines day imagery, illumination-masked city lights, cloud opacity, approximate ocean highlights and a thin atmospheric shell. Saturn uses a radial alpha texture. A seeded point cloud depicts the illustrative belt. Low, Medium and High draw 700, 3,400 and 6,400 belt points and cap the device pixel ratio at 1, 1.5 and 2 respectively.
 
 ## Worker transactions

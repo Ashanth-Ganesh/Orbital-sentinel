@@ -1,23 +1,25 @@
 # Validation and performance
 
-The release was tested on 7 December 2026 on Windows 11 x64, with Node.js 24.13.0, Python 3.13.5 and Chrome 158.0.8127.108. The production preview and the separately extracted ZIP both served the same bundled astronomical archive.
+The release was tested on 7–8 December 2026 on Windows 11 x64, with Node.js 24.13.0, Python 3.13.5 and Chrome 158.0.8127.108. The production preview and the separately extracted ZIP both served the same bundled astronomical archive.
 
 ## Release checks
 
 | Check | Result |
 | --- | --- |
 | `npm run check` | Svelte and strict TypeScript checking finished with zero errors and zero warnings. |
-| `npm test` | 21 tests passed across the physics, ephemeris, visibility, and units suites. |
-| `python -m pytest -q` | All eight API, provider, and cache tests passed. Starlette’s test client emitted one deprecation warning about its AnyIO import. |
+| `npm test` | 23 tests passed across physics, trajectory playback, ephemeris interpolation, visibility, and units. |
+| `python -m pytest -q tests` | All eight API, provider, and cache tests passed. Starlette’s test client emitted one deprecation warning about its AnyIO import. |
 | `ruff check` and `ruff format --check` | All backend and preparation-script checks passed. All 11 Python files matched the formatter. |
-| `npm run build` | Vite produced a static app and a separate 5.60 kB numerical worker. The lazy-loaded Three.js bundle is 1.40 MB minified, 376.55 kB gzip, which triggers Vite’s default size advisory. |
-| `npm run test:e2e` | All nine Playwright journeys passed against the production build. The suite checks for uncaught page errors and fails on attempts to request resources outside loopback. |
-| Portable release | The packager verified the CRCs, names and contents of all 59 entries. The extracted app passed the browser journeys on a separate Python HTTP server. The ZIP is 6,717,764 bytes. |
-| Pages build | All nine browser journeys passed with the UI mounted at `/Orbital-sentinel/`. The suite rejects asset requests outside the test site’s origin or path. |
+| `npm run build` | Vite produced a static app and a separate 5.60 kB numerical worker. The lazy-loaded Three.js bundle is 1.40 MB minified, 376.56 kB gzip, which triggers Vite’s default size advisory. |
+| `npm run test:e2e` | All ten Playwright journeys passed against the production build. The suite checks for uncaught page errors and requests outside the configured site. |
+| Portable release | The packager verified the CRCs, names and contents of all 59 entries. The extracted app passed the browser journeys on a separate Python HTTP server. The ZIP is 6,719,214 bytes. |
+| Pages build | All ten browser journeys passed with the UI mounted at `/Orbital-sentinel/`. The suite rejects asset requests outside the test site’s origin or path. |
 
-The nine browser tests exercise selection across all eight planets, catalog sorting, keyboard navigation, picking, camera focus, scale and layer switches, timeline limits, site selection, archive filters, CAD-to-sandbox copying, a real worker run, an altered impulse, the distance chart, and a surface crossing. They also exercise cancellation, stale and invalid input, injected worker failure, preference persistence, an unavailable graphics backend, a failed snapshot request and recovery. Compact desktop and 390 × 844 mobile layouts were checked for access to all three workspaces and horizontal overflow.
+One browser test creates and names a custom body, checks its initial marker in both camera frames, hides the trajectory lines, runs the worker, and steps the clock with the camera released to confirm the marker moves. It then tracks the body to the end of the run and verifies that returning from Explore restores it. Two unit tests cover draft validity, trajectory selection, and the position and epoch at surface contact.
 
-The default renderer initialized WebGPU. Forcing `?renderer=webgl` exercised WebGL 2 and a real canvas pick. A separate local Chrome check loaded the optional FastAPI cache through Settings, received HTTP 200 with 14 bodies and three approaches, ran Prediction and restored the bundled archive with zero page errors. Six PNGs were captured from the running WebGPU app at 1440 × 900 and 1280 × 720. The Prediction screenshots show the synthetic Earth flyby at the shared timeline epoch. [Screenshot gallery](../README.md)
+The other browser tests exercise selection across all eight planets, catalog sorting, keyboard navigation, picking, camera focus, scale and layer switches, timeline limits, site selection, archive filters, CAD-to-sandbox copying, a real worker run, an altered impulse, the distance chart, and a surface crossing. They also exercise cancellation, stale and invalid input, injected worker failure, preference persistence, an unavailable graphics backend, a failed snapshot request and recovery. Compact desktop and 390 × 844 mobile layouts were checked for access to all three workspaces and horizontal overflow.
+
+The default renderer initialized WebGPU. Forcing `?renderer=webgl` exercised WebGL 2 and a real canvas pick. A separate local Chrome check loaded the optional FastAPI cache through Settings, received HTTP 200 with 14 bodies and three approaches, ran Prediction and restored the bundled archive with zero page errors. The screenshots show each workspace at 1440 × 900 and 1280 × 720, plus a named custom body at its starting position. [Screenshot gallery](../README.md)
 
 ## Scientific checks
 
@@ -49,14 +51,14 @@ The default Medium preset used WebGPU on the Intel Iris Xe adapter, reported by 
 
 | Browser size | 3D canvas size | Animation callbacks/s during orbit | 95th percentile callback interval | Five focuses | 365-day worker / UI wall time | UI callbacks during run | Four workspace switches |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1440 × 900 | 837 × 521 | 164.8 | 6.2 ms | 1,666 ms | 313 / 355 ms | 52 | 121, 58, 191, 68 ms |
-| 1920 × 1080 | 1244 × 692 | 162.0 | 6.2 ms | 1,798 ms | 362 / 408 ms | 59 | 91, 98, 286, 96 ms |
+| 1440 × 900 | 837 × 521 | 165.4 | 6.2 ms | 1,574 ms | 259 / 300 ms | 46 | 92, 49, 140, 47 ms |
+| 1920 × 1080 | 1244 × 692 | 165.5 | 6.2 ms | 1,482 ms | 266 / 304 ms | 45 | 60, 59, 164, 54 ms |
 
-The largest main-thread animation callback gap during the long run was 33.3 ms at 1440 and 29.9 ms at 1920. Focus totals include a deliberate 220 ms between selections for detail-map loading. Route timings include the click and two animation callbacks. Headless browser callback cadence measures responsiveness. Sustained displayed frame rate, full-screen GPU time, power draw and thermal behavior require separate measurements on the presentation hardware.
+The largest main-thread animation callback gap during the long run was 15.5 ms at 1440 and 22.2 ms at 1920. Focus totals include a deliberate 220 ms between selections for detail-map loading. Route timings include the click and two animation callbacks. Headless browser callback cadence measures responsiveness. Sustained displayed frame rate, full-screen GPU time, power draw and thermal behavior require separate measurements on the presentation hardware.
 
 ## Reproduce the checks
 
-Run the commands in the [setup guide](../README.md). For numerical values, run `npm test -- --reporter=verbose --disableConsoleIntercept` from `frontend`. With the production preview running on port 4173, `node scripts/capture.mjs` regenerates all six screenshots and `node scripts/benchmark.mjs` rewrites the raw performance report.
+Run the commands in the [setup guide](../README.md). For numerical values, run `npm test -- --reporter=verbose --disableConsoleIntercept` from `frontend`. With the production preview running on port 4173, `node scripts/capture.mjs` regenerates all seven screenshots, `node scripts/capture.mjs --prediction` captures the three Prediction views, and `node scripts/benchmark.mjs` rewrites the raw performance report.
 
 To verify the portable ZIP, run `python scripts/package_offline.py` after building. Extract the ZIP to an empty directory, set `ORBITAL_RELEASE_DIR` to its absolute path and run `npm run test:e2e` from `frontend`. The suite starts and stops its own Python server on port 4174.
 
@@ -64,9 +66,9 @@ To check an already running deployment, set `ORBITAL_TEST_URL` to the full site 
 
 | Artifact | SHA-256 |
 | --- | --- |
-| [Offline ZIP](../release/Orbital-Sentinel-offline.zip) | `fe3dd2c9e69a18c84b56f768552445412b948eb6305a5423c2968a5f7dcd1dea` |
+| [Offline ZIP](../release/Orbital-Sentinel-offline.zip) | `3f3f711a1e52a6f4214494fb052732e531a32b06182e497a0ee09de24a049a8b` |
 | [Bundled snapshot](../frontend/public/data/snapshot.json) | `57e4ee2d0eba8351157f7c66ff8af1154a5586c764da26879e258b4f33523d11` |
 
-An independent checkout installed all 88 locked npm packages from the local package cache using `npm ci --offline`, passed type checking and all 21 frontend tests, then rebuilt the ZIP with an identical SHA-256. Regenerating the astronomical snapshot from its pinned inputs also reproduced its checksum.
+An independent build installed all 88 locked npm packages from the local package cache using `npm ci --offline`, passed type checking and all 23 frontend tests, then rebuilt the ZIP with an identical SHA-256. Regenerating the astronomical snapshot from its pinned inputs also reproduced its checksum.
 
 The provider tests use recorded examples and simulated HTTP responses for complete ingestion, changed signatures, retry limits, failure and cache retention. A fresh JPL network ingestion still requires a user-supplied contact email. Usability evidence consists of the automated journeys and visual inspection of the screenshots. No classmate sessions were conducted.
