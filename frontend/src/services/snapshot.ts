@@ -1,6 +1,8 @@
 import type { Snapshot } from '../types'
 export async function loadSnapshot(source: 'bundle' | 'api' = 'bundle'): Promise<Snapshot> {
-  const response = await fetch(source === 'api' ? '/api/snapshot?full=true' : '/data/snapshot.json', {
+  const url =
+    source === 'api' ? '/api/snapshot?full=true' : import.meta.env.BASE_URL + 'data/snapshot.json'
+  const response = await fetch(url, {
     signal: AbortSignal.timeout(20000),
   })
   if (!response.ok) throw new Error('Snapshot could not be loaded (' + response.status + ')')

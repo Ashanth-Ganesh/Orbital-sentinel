@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 const errors = new WeakMap<Page, string[]>()
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
+  const site = new URL(baseURL!)
   errors.set(page, [])
   page.on('pageerror', (e) => errors.get(page)!.push(e.message))
   await page.route('**/*', (route) => {
-    const url = route.request().url()
-    if (new URL(url).hostname === '127.0.0.1') return route.continue()
-    errors.get(page)!.push('External request: ' + url)
+    const url = new URL(route.request().url())
+    if (url.origin === site.origin && url.pathname.startsWith(site.pathname)) return route.continue()
+    errors.get(page)!.push('Request outside the application path: ' + url.href)
     return route.abort()
   })
 })
@@ -14,7 +15,7 @@ test.afterEach(async ({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
 const open = async (p: Page, hash = '') => {
-  await p.goto('/' + hash)
+  await p.goto('./' + hash)
   await expect(p.locator('.catalog,.alerts-panel,.control-panel').first()).toBeAttached()
 }
 test('offline catalog, keyboard selection, camera, layers and bounded playback', async ({ page: p }) => {
@@ -185,7 +186,7 @@ test('missing GPU, load failure, retry and data-only navigation', async ({ page:
     } as typeof get
   })
   await p.route('**/data/snapshot.json', (r) => r.fulfill({ status: 503, body: 'unavailable' }))
-  await p.goto('/')
+  await p.goto('./')
   await expect(p.getByRole('button', { name: 'Retry snapshot' })).toBeVisible()
   await p.unroute('**/data/snapshot.json')
   await p.getByRole('button', { name: 'Retry snapshot' }).click()

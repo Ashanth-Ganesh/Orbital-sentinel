@@ -2,6 +2,8 @@
 
 Explore the solar system, inspect archived close approaches, and compare hypothetical orbits in a local mission-control console. The Observatory opens on **25 June 2028 TDB**. Its archive covers **1 June 2028 through 1 June 2030**. The Sandbox runs a separate numerical experiment on a Web Worker.
 
+[Open the GitHub Pages demo](https://ashanth-ganesh.github.io/Orbital-sentinel/). The hosted UI includes all three workspaces and the bundled archive. The optional FastAPI cache and JPL refresh command run locally.
+
 ![Orbital Sentinel Explore screen, captured at 1440 by 900](docs/screenshots/explore-1440.png)
 
 | Workspace | What you can do | Screenshots |
@@ -46,6 +48,10 @@ npm run preview
 ```
 
 Run the browser suite against that build with `npm run test:e2e`. It starts a local preview if needed. The suite can use an installed Windows Chrome. Elsewhere, install Chromium once with `npx playwright install chromium`, or select an installed channel with `PW_CHANNEL`. All test and demo data come from local files.
+
+## GitHub Pages
+
+Pushes to `main` run type checking, unit tests and the static frontend build. The Pages workflow reads the repository’s site path from GitHub and publishes `frontend/dist`. To reproduce the hosted build locally from `frontend`, run `npm run build -- --mode pages --base /Orbital-sentinel/`. [Deployment workflow](.github/workflows/pages.yml)
 
 ## Optional read-only API
 

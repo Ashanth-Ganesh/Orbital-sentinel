@@ -12,7 +12,8 @@ The release was tested on 7 December 2026 on Windows 11 x64, with Node.js 24.13.
 | `ruff check` and `ruff format --check` | All backend and preparation-script checks passed. All 11 Python files matched the formatter. |
 | `npm run build` | Vite produced a static app and a separate 5.60 kB numerical worker. The lazy-loaded Three.js bundle is 1.40 MB minified, 376.55 kB gzip, which triggers Vite’s default size advisory. |
 | `npm run test:e2e` | All nine Playwright journeys passed against the production build. The suite checks for uncaught page errors and fails on attempts to request resources outside loopback. |
-| Portable release | The packager verified the CRCs, names and contents of all 59 entries. The extracted app passed the browser journeys on a separate Python HTTP server. The ZIP is 6,717,636 bytes. |
+| Portable release | The packager verified the CRCs, names and contents of all 59 entries. The extracted app passed the browser journeys on a separate Python HTTP server. The ZIP is 6,717,764 bytes. |
+| Pages build | All nine browser journeys passed with the UI mounted at `/Orbital-sentinel/`. The suite rejects asset requests outside the test site’s origin or path. |
 
 The nine browser tests exercise selection across all eight planets, catalog sorting, keyboard navigation, picking, camera focus, scale and layer switches, timeline limits, site selection, archive filters, CAD-to-sandbox copying, a real worker run, an altered impulse, the distance chart, and a surface crossing. They also exercise cancellation, stale and invalid input, injected worker failure, preference persistence, an unavailable graphics backend, a failed snapshot request and recovery. Compact desktop and 390 × 844 mobile layouts were checked for access to all three workspaces and horizontal overflow.
 
@@ -59,9 +60,11 @@ Run the commands in the [setup guide](../README.md). For numerical values, run `
 
 To verify the portable ZIP, run `python scripts/package_offline.py` after building. Extract the ZIP to an empty directory, set `ORBITAL_RELEASE_DIR` to its absolute path and run `npm run test:e2e` from `frontend`. The suite starts and stops its own Python server on port 4174.
 
+To check an already running deployment, set `ORBITAL_TEST_URL` to the full site URL with its trailing slash and run the same browser suite.
+
 | Artifact | SHA-256 |
 | --- | --- |
-| [Offline ZIP](../release/Orbital-Sentinel-offline.zip) | `06b9fe3abb0e9600811dbacf20563e6ce914c2ffb661c4b08c90c08109c15679` |
+| [Offline ZIP](../release/Orbital-Sentinel-offline.zip) | `fe3dd2c9e69a18c84b56f768552445412b948eb6305a5423c2968a5f7dcd1dea` |
 | [Bundled snapshot](../frontend/public/data/snapshot.json) | `57e4ee2d0eba8351157f7c66ff8af1154a5586c764da26879e258b4f33523d11` |
 
 An independent checkout installed all 88 locked npm packages from the local package cache using `npm ci --offline`, passed type checking and all 21 frontend tests, then rebuilt the ZIP with an identical SHA-256. Regenerating the astronomical snapshot from its pinned inputs also reproduced its checksum.

@@ -103,7 +103,7 @@
 
 <header class="topbar">
   <a href="#explore" class="brand" aria-label="Orbital Sentinel home"
-    ><img src="/mark.svg" alt="" /><span>Orbital <b>Sentinel</b></span></a
+    ><img src={import.meta.env.BASE_URL + 'mark.svg'} alt="" /><span>Orbital <b>Sentinel</b></span></a
   >
   <nav>
     {#each nav as n}<a
@@ -201,10 +201,12 @@
         : 'Assembled ' + (s?.assembledAt ?? '—') + '. Published examples have no live retrieval time.'}
     </p>
     <div class="dialog-actions">
-      <button disabled={busy} onclick={() => load(false)}>Load bundled archive</button><button
-        disabled={busy}
-        onclick={() => load(true)}><RefreshCw size={13} />Read local API cache</button
-      >
+      <button disabled={busy} onclick={() => load(false)}>Load bundled archive</button>
+      {#if import.meta.env.MODE !== 'pages'}
+        <button disabled={busy} onclick={() => load(true)}
+          ><RefreshCw size={13} />Read local API cache</button
+        >
+      {/if}
     </div>
     {#if sourceMessage}<p role="status" class="warning">{sourceMessage}</p>{/if}
     <p class="disclaimer">
@@ -212,5 +214,13 @@
       planetary-defense warning system. Official risk information comes from the cited source and may be
       stale.
     </p>
+    <a
+      class="source-link"
+      href={import.meta.env.BASE_URL + 'third-party-notices.txt'}
+      target="_blank"
+      rel="noreferrer"
+    >
+      Planet imagery and software credits
+    </a>
   </div>
 </dialog>

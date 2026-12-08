@@ -36,7 +36,7 @@ export function makeAssets() {
   const loader = new T.TextureLoader()
   function map(id: string) {
     if (!cache.has(id)) {
-      const m = loader.load('/textures/' + id + '.webp')
+      const m = loader.load(import.meta.env.BASE_URL + 'textures/' + id + '.webp')
       m.colorSpace = T.SRGBColorSpace
       cache.set(id, m)
     }

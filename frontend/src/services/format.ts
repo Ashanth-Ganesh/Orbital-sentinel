@@ -17,4 +17,5 @@ export const probability = (p: number | null) =>
 export const encounterName = (n: string) =>
   n.includes('Apophis') ? 'Apophis' : (n.match(/\(([^)]+)\)/)?.[1] ?? n)
 export const smallBody = (id: string) => ['apophis', 'ceres', 'pallas', 'juno'].includes(id)
-export const disc = (id: string) => '/textures/' + (smallBody(id) ? 'moon' : id) + '-disc.webp'
+export const disc = (id: string) =>
+  import.meta.env.BASE_URL + 'textures/' + (smallBody(id) ? 'moon' : id) + '-disc.webp'
