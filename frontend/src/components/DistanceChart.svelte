@@ -11,12 +11,22 @@
   let all = $derived([...values(r.baseline), ...(ui.comparison ? values(r.modified) : [])])
   let lo = $derived(Math.floor(Math.log10(Math.max(0.001, Math.min(...all))))),
     hi = $derived(Math.max(lo + 1, Math.ceil(Math.log10(Math.max(...all)))))
-  const y = (n: number) => 59 - ((Math.log10(Math.max(0.001, n)) - lo) / (hi - lo)) * 48
+  // Draw at the chart's real pixel size so that text and lines are never stretched.
+  let width = $state(460),
+    height = $state(77)
+  const left = 40,
+    top = 11
+  let right = $derived(width - 8),
+    bottom = $derived(height - 18)
+  const x = (frac: number) => left + frac * (right - left)
+  const y = (n: number) =>
+    bottom - ((Math.log10(Math.max(0.001, n)) - lo) / (hi - lo)) * (bottom - top)
+  let now = $derived(x(clamp(((ui.jd - r.input.startJd) * DAY) / duration, 0, 1)))
   function points(p: Path) {
     const a = p.samples,
       out = []
     for (let i = 0; i < a.length; i += 8)
-      out.push((40 + (a[i] / duration) * 412).toFixed(2) + ',' + y(a[i + 7]).toFixed(2))
+      out.push(x(a[i] / duration).toFixed(2) + ',' + y(a[i + 7]).toFixed(2))
     return out.join(' ')
   }
   function pick(frac: number) {
@@ -29,11 +39,13 @@
   <div class="section-title"><span>Target distance</span><span>km · log scale</span></div>
   <button
     class="chart-hit"
+    bind:clientWidth={width}
+    bind:clientHeight={height}
     title="Click the chart to seek. Arrow keys move one percent."
     aria-label="Distance chart, seek timeline"
     onclick={(e) => {
       const box = e.currentTarget.getBoundingClientRect()
-      pick(e.detail ? (((e.clientX - box.left) / box.width) * 460 - 40) / 412 : 0.5)
+      pick(e.detail ? (e.clientX - box.left - left) / (right - left) : 0.5)
     }}
     onkeydown={(e) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -42,10 +54,10 @@
       }
     }}
   >
-    <svg viewBox="0 0 460 77" preserveAspectRatio="none" aria-hidden="true"
+    <svg viewBox="0 0 {width} {height}" aria-hidden="true"
       >{#each [lo, (lo + hi) / 2, hi] as value}<line
-          x1="40"
-          x2="452"
+          x1={left}
+          x2={right}
           y1={y(10 ** value)}
           y2={y(10 ** value)}
           stroke="#283548"
@@ -67,13 +79,13 @@
           vector-effect="non-scaling-stroke"
         />{/if}
       <line
-        x1={40 + clamp(((ui.jd - r.input.startJd) * DAY) / duration, 0, 1) * 412}
-        x2={40 + clamp(((ui.jd - r.input.startJd) * DAY) / duration, 0, 1) * 412}
-        y1="7"
-        y2="60"
+        x1={now}
+        x2={now}
+        y1={top - 4}
+        y2={bottom + 1}
         stroke="#e7eef6"
         stroke-dasharray="2 3"
-      /><text x="40" y="74">0 d</text><text x="451" y="74" text-anchor="end"
+      /><text x={left} y={height - 3}>0 d</text><text x={right} y={height - 3} text-anchor="end"
         >{+(duration / DAY).toFixed(2)} d</text
       ></svg
     >
