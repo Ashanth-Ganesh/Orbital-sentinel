@@ -38,6 +38,11 @@ export function createScene(
   for (const m of objects.values()) root.add(m.group)
   root.add(dust, tracks, guide)
   scene.add(root)
+  const sky = new T.TextureLoader().load(import.meta.env.BASE_URL + 'textures/sky.webp')
+  sky.mapping = T.EquirectangularReflectionMapping // wraps the image around the scene
+  sky.colorSpace = T.SRGBColorSpace
+  scene.background = sky
+  scene.backgroundIntensity = 4 // raise or lower to taste
   const labelNodes = new Map<string, HTMLButtonElement>()
   const coords = new Map<string, { x: number; y: number; z: number; size: number }>()
   const controls = new OrbitControls(cam, canvas)
@@ -626,6 +631,8 @@ export function createScene(
       }
     },
     dispose() {
+      scene.background = null
+      sky.dispose()
       canvas.removeEventListener('pointerdown', down)
       canvas.removeEventListener('pointerup', up)
       controls.dispose()
