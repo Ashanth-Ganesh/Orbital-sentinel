@@ -8,7 +8,7 @@ const siteUrl = process.env.ORBITAL_TEST_URL
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 60000,
+  timeout: process.env.ORBITAL_VSCODE_CDP ? 120000 : 60000,
   workers: 1,
   reporter: 'list',
   use: {

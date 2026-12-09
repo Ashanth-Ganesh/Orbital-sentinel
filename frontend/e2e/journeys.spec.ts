@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { appUrl, expect, test, type Page } from './browser'
 const errors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page, baseURL }) => {
   const site = new URL(baseURL!)
@@ -15,7 +15,7 @@ test.afterEach(async ({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
 const open = async (p: Page, hash = '') => {
-  await p.goto('./' + hash)
+  await p.goto(appUrl(hash))
   await expect(p.locator('.catalog,.alerts-panel,.control-panel').first()).toBeAttached()
 }
 test('offline catalog, keyboard selection, camera, layers and bounded playback', async ({ page: p }) => {
@@ -57,7 +57,7 @@ test('archived event selection synchronizes date, risk details, filters, and a s
   page: p,
 }) => {
   await open(p, '#alerts')
-  await p.getByRole('button', { name: 'Apophis', exact: true }).click()
+  await p.getByRole('table').getByRole('button', { name: 'Apophis', exact: true }).click()
   await expect(p.locator('.event-detail h3')).toHaveText('Apophis')
   await expect(p.getByLabel('Playback epoch TDB')).toHaveValue('2029-04-13T21:46')
   await expect(p.locator('.event-detail')).toContainText('38,013 km')
@@ -77,7 +77,7 @@ test('archived event selection synchronizes date, risk details, filters, and a s
   await p.getByRole('combobox', { name: 'Target', exact: true }).selectOption('moon')
   await expect(p.getByText('No close approaches match these filters.')).toBeVisible()
   await p.getByRole('button', { name: 'Reset', exact: true }).click()
-  await p.getByRole('button', { name: 'Apophis', exact: true }).click()
+  await p.getByRole('table').getByRole('button', { name: 'Apophis', exact: true }).click()
   await p.getByRole('button', { name: 'Open in Prediction' }).click()
   await expect(p.locator('.ca-value')).toBeVisible()
   await p.getByRole('button', { name: 'Initial state & physical properties' }).click()
@@ -249,7 +249,7 @@ test('missing GPU, load failure, retry and data-only navigation', async ({ page:
     } as typeof get
   })
   await p.route('**/data/snapshot.json', (r) => r.fulfill({ status: 503, body: 'unavailable' }))
-  await p.goto('./')
+  await p.goto(appUrl())
   await expect(p.getByRole('button', { name: 'Retry snapshot' })).toBeVisible()
   await p.unroute('**/data/snapshot.json')
   await p.getByRole('button', { name: 'Retry snapshot' }).click()
@@ -306,4 +306,241 @@ test('a reported worker failure preserves completed paths and leaves the control
   await p.getByRole('button', { name: 'Run prediction' }).click()
   await expect(p.locator('.run-footer')).toContainText('Fixture integration limit')
   await expect(p.locator('.ca-value')).toHaveText(old)
+})
+
+test('the epoch field stays in sync with the clock when a date is outside coverage or cleared', async ({
+  page: p,
+}) => {
+  await open(p)
+  const epoch = p.getByLabel('Playback epoch TDB')
+  const slider = p.getByRole('slider')
+  await slider.focus()
+  await p.keyboard.press('End')
+  await epoch.fill('2031-01-01T00:00')
+  await epoch.press('Tab')
+  await expect(epoch).toHaveValue('2030-06-01T00:00')
+  await epoch.fill('')
+  await epoch.press('Tab')
+  await expect(epoch).toHaveValue('2030-06-01T00:00')
+  await epoch.fill('2028-06-25T01:01')
+  await epoch.press('Tab')
+  await p.getByRole('button', { name: 'Step backward' }).click()
+  await expect(epoch).toHaveValue('2028-06-24T01:01')
+  await p.getByLabel('Speed', { exact: true }).selectOption('604800')
+  await p.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(epoch).not.toHaveValue('2028-06-24T01:01')
+  await p.getByRole('button', { name: 'Pause', exact: true }).click()
+})
+
+test('catalog keyboard search opens the hidden catalog in a narrow editor', async ({ page: p }) => {
+  await p.setViewportSize({ width: 715, height: 720 })
+  await open(p)
+  const search = p.getByLabel('Search objects')
+  await expect(search).toBeHidden()
+  await p.keyboard.press('/')
+  await expect(search).toBeFocused()
+  await search.fill('Apophis')
+  await p.locator('.body-row').click()
+  await p.locator('.mobile-tabs').getByRole('button', { name: 'inspector' }).click()
+  await expect(p.locator('.hero-text h3')).toHaveText('Apophis')
+  await p.getByRole('button', { name: 'Source & details' }).click()
+  await expect(p.getByRole('link', { name: 'Source tables' })).toHaveAttribute('href', /apophis/)
+  await p.locator('.next-event').click()
+  await p.locator('.mobile-tabs').getByRole('button', { name: 'details' }).click()
+  await expect(p.locator('.event-detail h3')).toHaveText('Apophis')
+})
+
+test('viewport controls zoom, orbit, change layer visibility and enter and exit fullscreen', async ({
+  page: p,
+}) => {
+  await open(p)
+  const earth = p.getByRole('button', { name: 'Earth', exact: true })
+  await expect(earth).toBeVisible()
+  const position = () => earth.evaluate((el) => el.style.transform)
+  const home = await position()
+  await p.getByRole('button', { name: 'Zoom in', exact: true }).click()
+  await expect.poll(position).not.toBe(home)
+  await p.getByRole('button', { name: 'Zoom out', exact: true }).click()
+  await p.getByRole('button', { name: 'Reset camera', exact: true }).click()
+  await expect.poll(position).toBe(home)
+  const canvas = await p.locator('canvas').boundingBox()
+  const x = canvas!.x + canvas!.width / 2,
+    y = canvas!.y + canvas!.height / 2
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  await p.mouse.move(x + 60, y + 20, { steps: 8 })
+  await p.mouse.up()
+  await expect.poll(position).not.toBe(home)
+  await p.getByRole('button', { name: 'Reset camera', exact: true }).click()
+  const layers = p.getByRole('button', { name: 'Layers', exact: true })
+  await layers.click()
+  await p.getByRole('checkbox', { name: 'Planets', exact: true }).uncheck()
+  await expect(earth).toBeHidden()
+  await p.getByRole('checkbox', { name: 'Planets', exact: true }).check()
+  await expect(earth).toBeVisible()
+  for (const name of [
+    'Moons',
+    'Tracked small bodies',
+    'Illustrative asteroid belt',
+    'Orbital paths / guides',
+  ]) {
+    const layer = p.getByRole('checkbox', { name, exact: true })
+    await layer.uncheck()
+    await expect(layer).not.toBeChecked()
+    await layer.check()
+  }
+  await p.getByLabel('Render scale').selectOption('Physical')
+  await expect(p.locator('.view-foot')).toContainText('physical radii')
+  await layers.click()
+  const follow = p.getByRole('button', { name: 'Follow selected object' })
+  await follow.click()
+  await expect(follow).toHaveAttribute('aria-pressed', 'true')
+  await p.getByRole('button', { name: 'Step forward' }).click()
+  await expect(earth).toBeVisible()
+  const fullscreen = p.getByRole('button', { name: 'Toggle fullscreen' })
+  const expanded = p.locator('.viewport:fullscreen, .viewport.expanded')
+  await fullscreen.click()
+  await expect(expanded).toBeVisible()
+  await fullscreen.click()
+  await expect(expanded).toHaveCount(0)
+})
+
+test('the distance chart seeks to its plotted coordinates after resizing and supports keyboard playback', async ({
+  page: p,
+}) => {
+  await open(p, '#prediction')
+  const chart = p.getByRole('button', { name: 'Distance chart, seek timeline' })
+  const slider = p.getByRole('slider')
+  const progress = () =>
+    slider.evaluate(
+      (el: HTMLInputElement) => (el.valueAsNumber - Number(el.min)) / (Number(el.max) - Number(el.min)),
+    )
+  for (const width of [1440, 1280, 390]) {
+    await p.setViewportSize({ width, height: width === 390 ? 844 : 720 })
+    await expect(chart).toBeVisible()
+    const svg = chart.locator('svg')
+    await expect
+      .poll(() =>
+        svg.evaluate((el: SVGSVGElement) =>
+          Math.abs(el.viewBox.baseVal.width - el.getBoundingClientRect().width),
+        ),
+      )
+      .toBeLessThan(1)
+    const bounds = await svg.boundingBox()
+    const axis = await svg
+      .locator('line')
+      .first()
+      .evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return { left: box.left, width: box.width }
+      })
+    const clickX = Math.round(axis.left + 0.75 * axis.width)
+    await p.mouse.click(clickX, bounds!.y + bounds!.height * 0.5)
+    await expect
+      .poll(async () => Math.abs(axis.left + (await progress()) * axis.width - clickX))
+      .toBeLessThan(1)
+    const clicked = await progress()
+    await chart.press('ArrowRight')
+    await expect.poll(progress).toBeCloseTo(clicked + 0.01, 4)
+    await chart.press('ArrowLeft')
+    await expect.poll(progress).toBeCloseTo(clicked, 4)
+    await p.getByTitle('Seek closest approach').click()
+    await expect.poll(progress).toBeLessThan(0.2)
+  }
+})
+
+test('date and designation filters select archived encounters, scalar analogues and risk years', async ({
+  page: p,
+}) => {
+  await open(p, '#alerts')
+  await p.getByRole('button', { name: 'Filters', exact: true }).click()
+  await p.getByLabel('From (TDB)').fill('2029-04-13')
+  await p.getByLabel('Through (TDB)').fill('2029-04-13')
+  await expect(p.locator('.table-select')).toHaveCount(1)
+  await expect(p.locator('.event-detail h3')).toHaveText('Apophis')
+  await p.getByRole('button', { name: 'Reset', exact: true }).click()
+  const search = p.getByLabel('Filter designation')
+  await search.fill('2001 WN5')
+  await expect(p.locator('.event-detail h3')).toHaveText('2001 WN5')
+  await expect(p.locator('.event-detail')).toContainText('assumed direction')
+  await p.getByRole('button', { name: 'Open in Prediction' }).click()
+  await expect(p.locator('.ca-value')).toBeVisible()
+  await p.getByRole('button', { name: 'Initial state & physical properties' }).click()
+  await expect(p.getByLabel('Body name')).toHaveValue('Flyby analogue · 2001 WN5')
+  await p.getByRole('link', { name: 'Alerts', exact: true }).click()
+  await p.getByRole('button', { name: 'Sentry archive' }).click()
+  await p.getByRole('button', { name: 'Filters', exact: true }).click()
+  await p.getByLabel('From (TDB)').fill('2114-01-01')
+  await expect(p.locator('.table-select')).toHaveCount(1)
+  await expect(p.locator('.event-detail h3')).toHaveText('2000 SB45')
+  await search.fill('absent')
+  await expect(p.getByText(/No matching entries/)).toBeVisible()
+})
+
+test('the lunar scenario and all four catalog copies run through the worker', async ({ page: p }) => {
+  await open(p, '#prediction')
+  await expect(p.locator('.ca-value')).toBeVisible()
+  const body = p.getByRole('combobox', { name: 'Test body', exact: true })
+  const run = p.getByRole('button', { name: 'Run prediction' })
+  await body.selectOption('DEMO-LUNAR-FLYBY')
+  await run.click()
+  await expect(p.locator('.result-data .eyebrow')).toContainText('moon')
+  await expect(p.locator('.frame-badge')).toContainText('Moon-relative')
+  for (const [id, name, horizon] of [
+    ['apophis', 'Apophis', '7'],
+    ['ceres', 'Ceres', '30'],
+    ['pallas', 'Pallas', '90'],
+    ['juno', 'Juno', '365'],
+  ]) {
+    await p.getByRole('button', { name: 'Reset epoch' }).click()
+    await body.selectOption('copy:' + id)
+    await expect(p.getByLabel('Body name')).toHaveValue('Sandbox copy · ' + name)
+    await p.getByLabel('Horizon').selectOption(horizon)
+    await run.click()
+    await expect(p.locator('.test-body-label')).toHaveText('Sandbox copy · ' + name)
+    await expect(p.locator('.test-body-label')).toBeVisible()
+    await expect(p.locator('.run-footer')).toContainText('Completed in')
+    await expect(p.locator('.chart-hit polyline')).toHaveCount(2)
+  }
+})
+
+test('settings reload the source, recover from a failure and leave the Prediction worker usable', async ({
+  page: p,
+}) => {
+  await open(p, '#prediction')
+  await expect(p.locator('.ca-value')).toBeVisible()
+  await p.getByRole('button', { name: 'Settings and sources' }).click()
+  await p.getByLabel('Graphics quality').selectOption('High')
+  await p.getByLabel('Overview scale').selectOption('Physical')
+  await p.getByLabel('Show frame rate').check()
+  const dialog = p.getByRole('dialog')
+  await expect(dialog.getByRole('link', { name: /credits/ })).toHaveAttribute(
+    'href',
+    /third-party-notices\.txt$/,
+  )
+  const bundled = dialog.getByRole('button', { name: 'Load bundled archive' })
+  const api = dialog.getByRole('button', { name: 'Read local API cache' })
+  if (process.env.ORBITAL_TEST_LOCAL_API === '1') {
+    const loaded = p.waitForResponse((r) => new URL(r.url()).pathname === '/api/snapshot')
+    await api.click()
+    expect((await loaded).status()).toBe(200)
+    await expect(p.locator('.source-indicator')).toHaveText(/local.*cache/i)
+  }
+  await p.route(
+    '**/data/snapshot.json',
+    (request) => request.fulfill({ status: 503, body: 'unavailable' }),
+    { times: 1 },
+  )
+  await bundled.click()
+  await expect(dialog.getByRole('status')).toContainText('Previous snapshot retained')
+  await bundled.click()
+  await expect(dialog.getByRole('status')).toHaveCount(0)
+  await expect(p.locator('.source-indicator')).toHaveText('Bundled archive')
+  await expect(p.locator('.run-footer')).toContainText('Completed in')
+  await p.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(p.locator('.statusbar')).toContainText('FPS')
+  await p.getByRole('button', { name: 'Run prediction' }).click()
+  await expect(p.locator('.ca-value')).toBeVisible()
+  await expect(p.locator('.run-footer')).toContainText('Completed in')
 })

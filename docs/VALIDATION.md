@@ -1,13 +1,13 @@
 # Validation and performance
 
-The release was tested on 7–8 December 2026 on Windows 11 x64, with Node.js 24.13.0, Python 3.13.5 and Chrome 158.0.8127.108. The production preview and the separately extracted ZIP both served the same bundled astronomical archive.
+The UI was tested on 9 December 2026 on Windows 11 x64 in the VS Code 1.150.0 Integrated Browser. The release checks also used Node.js 24.13.0, Python 3.13.5 and Chrome. The production preview and separately extracted ZIP serve the same bundled astronomical archive.
 
 ## Release checks
 
 | Check | Result |
 | --- | --- |
 | `npm run check` | Svelte and strict TypeScript checking finished with zero errors and zero warnings. |
-| `npm test` | 23 tests passed across physics, trajectory playback, ephemeris interpolation, visibility, and units. |
+| `npm test` | 24 tests passed across physics, trajectory playback, ephemeris interpolation, visibility, and units, including exact calendar-minute and second boundaries. |
 | `python -m pytest -q tests` | All eight API, provider, and cache tests passed. Starlette’s test client emitted one deprecation warning about its AnyIO import. |
 | `ruff check` and `ruff format --check` | All backend and preparation-script checks passed. All 11 Python files matched the formatter. |
 | `npm run build` | Vite produced a static app and a separate 5.60 kB numerical worker. The lazy-loaded Three.js bundle is 1.40 MB minified, 376.56 kB gzip, which triggers Vite’s default size advisory. |
@@ -17,7 +17,9 @@ The release was tested on 7–8 December 2026 on Windows 11 x64, with Node.js 24
 
 One browser test creates and names a custom body, checks its initial marker in both camera frames, hides the trajectory lines, runs the worker, and steps the clock with the camera released to confirm the marker moves. It then tracks the body to the end of the run and verifies that returning from Explore restores it. Two unit tests cover draft validity, trajectory selection, and the position and epoch at surface contact.
 
-The other browser tests exercise selection across all eight planets, catalog sorting, keyboard navigation, picking, camera focus, scale and layer switches, timeline limits, site selection, archive filters, CAD-to-sandbox copying, a real worker run, an altered impulse, the distance chart, and a surface crossing. They also exercise cancellation, stale and invalid input, injected worker failure, preference persistence, an unavailable graphics backend, a failed snapshot request and recovery. Compact desktop and 390 × 844 mobile layouts were checked for access to all three workspaces and horizontal overflow.
+The suite also exercises all eight planets, all four small-body copies, the lunar scenario, every forecast horizon, camera controls and fullscreen, catalog sorting and keyboard search, observer sites, archived encounters, Sentry year filters and a scalar encounter copied into the sandbox. Clock tests cover playback, date input outside coverage and clearing a date. At 1440, 1280 and 390 pixels wide, the resized distance chart was checked against an actual pointer click within one CSS pixel, keyboard stepping and seeking back to closest approach.
+
+Recovery tests exercise cancellation, stale and invalid input, injected worker failure, a missing graphics backend, failed data loads and retry. Compact and mobile checks cover workspace tabs, keyboard access to a hidden catalog and horizontal overflow. The local source-switch test also uses the running FastAPI service, reloads the bundled archive in Prediction and checks the worker and keyboard dismissal of Settings.
 
 The default renderer initialized WebGPU. Forcing `?renderer=webgl` exercised WebGL 2 and a real canvas pick. A separate local Chrome check loaded the optional FastAPI cache through Settings, received HTTP 200 with 14 bodies and three approaches, ran Prediction and restored the bundled archive with zero page errors. The screenshots show each workspace at 1440 × 900 and 1280 × 720, plus a named custom body at its starting position. [Screenshot gallery](../README.md)
 
@@ -64,11 +66,32 @@ To verify the portable ZIP, run `python scripts/package_offline.py` after buildi
 
 To check an already running deployment, set `ORBITAL_TEST_URL` to the full site URL with its trailing slash and run the same browser suite.
 
+### Testing in VS Code
+
+The same Playwright journeys can use the installed VS Code Integrated Browser. The fixture opens a fresh browser editor from the Command Palette for every test. It attaches through the dedicated window's loopback debugging endpoint. VS Code supplies the browser and the project supplies Playwright. [VS Code Integrated Browser documentation](https://code.visualstudio.com/docs/debugtest/integrated-browser)
+
+From PowerShell in `frontend`, open a separate test window and wait for it to finish starting.
+
+```powershell
+$qaProfile = Join-Path ([IO.Path]::GetTempPath()) ('orbital-vscode-' + [guid]::NewGuid())
+code --new-window --locale en --disable-extensions --user-data-dir "$qaProfile" --extensions-dir "$qaProfile/extensions" --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+```
+
+Then use the same terminal to run the suite.
+
+```powershell
+$qaPort = Get-Content (Join-Path $qaProfile 'DevToolsActivePort') -TotalCount 1
+$env:ORBITAL_VSCODE_CDP = "http://127.0.0.1:$qaPort"
+npm run test:e2e
+```
+
+Set `ORBITAL_TEST_LOCAL_API=1` when testing a Vite preview with the optional backend running on port 8000. This also verifies a real API snapshot fetch and the return to the bundle. Close the dedicated VS Code window when finished. Clear the environment variable with `Remove-Item Env:ORBITAL_VSCODE_CDP` to return to the regular browser runner.
+
 | Artifact | SHA-256 |
 | --- | --- |
 | [Offline ZIP](../release/Orbital-Sentinel-offline.zip) | `3f3f711a1e52a6f4214494fb052732e531a32b06182e497a0ee09de24a049a8b` |
 | [Bundled snapshot](../frontend/public/data/snapshot.json) | `57e4ee2d0eba8351157f7c66ff8af1154a5586c764da26879e258b4f33523d11` |
 
-An independent build installed all 88 locked npm packages from the local package cache using `npm ci --offline`, passed type checking and all 23 frontend tests, then rebuilt the ZIP with an identical SHA-256. Regenerating the astronomical snapshot from its pinned inputs also reproduced its checksum.
+An independent build installed all 88 locked npm packages from the local package cache using `npm ci --offline`, passed type checking and all 24 frontend tests, then rebuilt the ZIP with an identical SHA-256. Regenerating the astronomical snapshot from its pinned inputs also reproduced its checksum.
 
 The provider tests use recorded examples and simulated HTTP responses for complete ingestion, changed signatures, retry limits, failure and cache retention. A fresh JPL network ingestion still requires a user-supplied contact email. Usability evidence consists of the automated journeys and visual inspection of the screenshots. No classmate sessions were conducted.

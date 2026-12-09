@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Search, ListTree, ArrowDownUp, SlidersHorizontal } from '@lucide/svelte'
+  import { tick } from 'svelte'
   import type { Body, Snapshot } from '../types'
   import { involvesBody } from '../services/encounters'
   import { ui, selectBody } from '../state/console.svelte'
@@ -33,13 +34,24 @@
     if (sort === 'Next encounter') a.sort((a, b) => next(a) - next(b) || a.name.localeCompare(b.name))
     return a
   })
-  function shortcut(e: KeyboardEvent) {
+  async function shortcut(e: KeyboardEvent) {
     if (
       e.key === '/' &&
+      !e.defaultPrevented &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      !ui.settings &&
       !(e.target instanceof HTMLInputElement) &&
-      !(e.target instanceof HTMLTextAreaElement)
+      !(e.target instanceof HTMLTextAreaElement) &&
+      !(e.target instanceof HTMLSelectElement) &&
+      !(e.target instanceof HTMLElement && e.target.isContentEditable)
     ) {
       e.preventDefault()
+      if (!field.getClientRects().length) {
+        ui.mobilePanel = 'catalog'
+        await tick()
+      }
       field.focus()
     }
   }

@@ -72,6 +72,7 @@
       onchange={(e) => {
         ui.playing = false
         seek(asJD(e.currentTarget.value))
+        e.currentTarget.value = calendar(ui.jd).slice(0, 16)
       }}
     /></label
   >

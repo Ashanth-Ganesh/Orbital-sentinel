@@ -102,6 +102,14 @@ docs/       detailed documentation
 
 More detail: [Architecture](docs/ARCHITECTURE.md) · [Physics and limitations](docs/PHYSICS_AND_LIMITATIONS.md) · [Data sources](docs/DATA_SOURCES.md) · [Asset credits](docs/ASSET_CREDITS.md) · [Validation and performance](docs/VALIDATION.md)
 
+## Run locally
+
+For an offline demo, extract the [portable release](release/Orbital-Sentinel-offline.zip). From the extracted folder, run `python -m http.server 4173 --bind 127.0.0.1` and open the [local site](http://127.0.0.1:4173/). The ZIP includes the astronomical archive, 3D textures, fonts and physics worker.
+
+For development, use Node.js 22.12 or later. From `frontend`, run `npm ci`, then `npm run dev`. Run `npm run check`, `npm test`, `npm run build` and `npm run test:e2e` to verify the app. The browser suite can also run inside VS Code's Integrated Browser. [Browser test setup](docs/VALIDATION.md#testing-in-vs-code)
+
+To test **Read local API cache**, install the Python service with `python -m pip install -e .` in a virtual environment in `backend`, then run `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. The Vite server forwards the app's API requests to that port.
+
 ## Sketches
 
 ![alt text](image.png)

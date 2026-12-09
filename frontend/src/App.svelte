@@ -95,11 +95,19 @@
     persist()
   })
   let dialog: HTMLDialogElement
+  function dismissSettings(event: KeyboardEvent) {
+    if (ui.settings && event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault()
+      ui.settings = false
+    }
+  }
   $effect(() => {
     if (ui.settings) dialog?.showModal()
     else dialog?.close()
   })
 </script>
+
+<svelte:window onkeydowncapture={dismissSettings} />
 
 <header class="topbar">
   <a href="#explore" class="brand" aria-label="Orbital Sentinel home"
